@@ -3,11 +3,13 @@
 # Pi Pico & Picowbell with SSD1306 display & BME280 sensor
 # Coded for Circuit Python 8.1
 
+import sys
 import time
 
 import board
 import busio
 import displayio
+import supervisor
 import terminalio
 from adafruit_bme280 import basic as adafruit_bme280
 from adafruit_display_text import label
@@ -15,8 +17,11 @@ from i2cdisplaybus import I2CDisplayBus
 
 import adafruit_displayio_ssd1306 as ssd1306
 
-# Reinitalizes display upon any soft reboot or hard reset
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # Pi Pico RP2040 I2C0 bus initialization (SSD1306 display)
 i2c0 = busio.I2C(board.GP3, board.GP2)
@@ -34,6 +39,9 @@ ssd_height = 32
 # Ensure the physical address of your SSD1306 is set here:
 ssd_bus = I2CDisplayBus(i2c0, device_address=0x3C)
 display = ssd1306.SSD1306(ssd_bus, width=ssd_width, height=ssd_height)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Manually set your sea_level_pressure to your area
 # This can change houly, lookup NOAA data or automate it.
